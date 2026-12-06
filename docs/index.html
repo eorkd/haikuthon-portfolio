@@ -1,0 +1,325 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HAIKUTHON 2026 · 문장으로 이미지 찾기</title>
+<meta name="description" content="고려대 무박 2일 해커톤 멀티모달 RAG 과제. TEAM14 최종 10위, 한결의 정리.">
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<style>
+:root {
+  --bg: #f1f3f2;
+  --paper: #fbfcfb;
+  --ink: #17211f;
+  --muted: #5a6764;
+  --line: #d3dad8;
+  --teal: #0e6b63;
+  --teal-soft: #d6e8e5;
+  --amber: #f0b429;
+  --font: "Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", sans-serif;
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0; background: var(--bg); color: var(--ink);
+  font: 400 17px/1.75 var(--font); letter-spacing: -0.005em;
+  word-break: keep-all; overflow-wrap: break-word;
+}
+a { color: var(--teal); text-underline-offset: 3px; }
+a:focus-visible, button:focus-visible { outline: 3px solid var(--amber); outline-offset: 3px; border-radius: 2px; }
+.wrap { width: min(100% - 40px, 1040px); margin-inline: auto; }
+.col { max-width: 40rem; }
+
+/* hero */
+header { padding: clamp(48px, 9vw, 112px) 0 clamp(40px, 6vw, 72px); }
+h1 { margin: 0 0 14px; font-size: clamp(2.4rem, 7vw, 4.6rem); line-height: 1.04; font-weight: 800; letter-spacing: -0.035em; }
+.lede { margin: 0 0 clamp(32px, 5vw, 56px); font-size: clamp(1.05rem, 2.2vw, 1.3rem); color: var(--muted); max-width: 34rem; line-height: 1.6; }
+.query { margin: 0 0 22px; max-width: 46rem; font-size: clamp(1.15rem, 2.6vw, 1.55rem); line-height: 1.5; font-weight: 500; letter-spacing: -0.015em; }
+.query q { quotes: none; }
+.query q::before { content: "“"; color: var(--teal); }
+.query q::after { content: "”"; color: var(--teal); }
+.tiles { display: grid; grid-template-columns: repeat(5, 1fr); gap: clamp(8px, 1.6vw, 16px); margin: 0; padding: 0; list-style: none; max-width: 46rem; }
+.tile { position: relative; margin: 0; }
+.tile svg { display: block; width: 100%; height: auto; border-radius: 4px; background: var(--paper); border: 1px solid var(--line); }
+.tile .r { display: block; margin-top: 8px; font-size: 0.82rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+.tile.hit svg { border: 2px solid var(--amber); }
+.tile.hit .r { color: var(--ink); font-weight: 700; }
+.tiles-note { margin: 14px 0 0; font-size: 0.9rem; color: var(--muted); max-width: 46rem; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .tile { animation: drop .55s cubic-bezier(.2,.7,.2,1) both; }
+  .tile:nth-child(1) { animation-delay: .75s; } .tile:nth-child(2) { animation-delay: .6s; }
+  .tile:nth-child(3) { animation-delay: .45s; } .tile:nth-child(4) { animation-delay: .3s; }
+  .tile:nth-child(5) { animation-delay: .15s; }
+  @keyframes drop { from { opacity: 0; transform: translateY(-10px); } to { opacity: 1; transform: none; } }
+}
+
+/* sections */
+section { padding: clamp(40px, 6vw, 72px) 0; border-top: 1px solid var(--line); }
+h2 { margin: 0 0 20px; font-size: clamp(1.5rem, 3.2vw, 2rem); line-height: 1.25; font-weight: 750; letter-spacing: -0.025em; }
+h3 { margin: 32px 0 8px; font-size: 1.1rem; font-weight: 700; letter-spacing: -0.015em; }
+p { margin: 0 0 1.1em; }
+ul { margin: 0 0 1.2em; padding-left: 1.2em; }
+li { margin-bottom: 0.5em; }
+code { font: 0.88em ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; background: var(--teal-soft); padding: .1em .35em; border-radius: 3px; }
+blockquote { margin: 0 0 1.4em; padding: 4px 0 4px 18px; border-left: 3px solid var(--teal); max-width: 40rem; font-size: 1.02rem; color: var(--ink); }
+
+.result { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0; margin: 0 0 18px; max-width: 40rem; border: 1px solid var(--line); border-radius: 6px; background: var(--paper); }
+.result div { padding: 18px 20px; }
+.result div + div { border-left: 1px solid var(--line); }
+.result dt { font-size: 0.9rem; color: var(--muted); margin: 0 0 2px; }
+.result dd { margin: 0; font-size: clamp(1.5rem, 4vw, 2.1rem); font-weight: 750; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+.result .final dd { color: var(--teal); }
+.small { font-size: 0.92rem; color: var(--muted); }
+
+table { width: 100%; border-collapse: collapse; font-size: 0.95rem; line-height: 1.6; background: var(--paper); border: 1px solid var(--line); border-radius: 6px; overflow: hidden; }
+th, td { text-align: left; vertical-align: top; padding: 11px 14px; border-bottom: 1px solid var(--line); }
+th { font-weight: 650; background: #e8edeb; font-size: 0.9rem; }
+tr:last-child td { border-bottom: 0; }
+td.n, th.n { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.tablewrap { overflow-x: auto; margin: 0 0 1.4em; -webkit-overflow-scrolling: touch; }
+.tablewrap table { min-width: 560px; }
+.tag { display: inline-block; padding: 1px 8px; border-radius: 99px; font-size: 0.82rem; font-weight: 600; white-space: nowrap; }
+.tag.no { background: #ece7d8; color: #6b5a1f; }
+.tag.ok { background: var(--teal-soft); color: var(--teal); }
+.tag.na { background: #e3e7e6; color: var(--muted); }
+
+figure { margin: 0 0 1.6em; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+figure svg { display: block; width: 100%; min-width: 680px; height: auto; }
+figcaption { margin-top: 10px; font-size: 0.9rem; color: var(--muted); max-width: 40rem; }
+
+footer { padding: 40px 0 72px; border-top: 1px solid var(--line); color: var(--muted); font-size: 0.92rem; }
+
+@media (max-width: 560px) {
+  body { font-size: 16px; }
+  .result div { padding: 14px 12px; }
+}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wrap">
+    <h1>HAIKUTHON 2026</h1>
+    <p class="lede">영어 문장 하나로 이미지 16,000장 중에서 정답을 찾는 과제. 고려대학교 무박 2일 해커톤, 멀티모달 RAG.</p>
+
+    <p class="query"><q>One horse, lying above one fox, is in a meadow. The scene is a pencil sketch shown from the front in direct sunlight.</q></p>
+    <ol class="tiles" aria-label="후보 이미지 순위 예시">
+      <li class="tile hit">
+        <svg viewBox="0 0 100 100" role="img" aria-label="정답 예시 그림: 큰 갈색 도형이 작은 주황 도형 위에 있다">
+          <rect width="100" height="100" fill="#e9efe6"/><rect y="68" width="100" height="32" fill="#cfdcc6"/>
+          <ellipse cx="50" cy="62" rx="15" ry="9" fill="#d98c3f"/><ellipse cx="50" cy="36" rx="22" ry="12" fill="#7b5a3c"/>
+        </svg>
+        <span class="r">1 · 정답</span>
+      </li>
+      <li class="tile">
+        <svg viewBox="0 0 100 100" role="img" aria-label="비슷한 예시 그림: 아래 도형이 회색이다">
+          <rect width="100" height="100" fill="#e9efe6"/><rect y="68" width="100" height="32" fill="#cfdcc6"/>
+          <ellipse cx="50" cy="62" rx="15" ry="9" fill="#8d949a"/><ellipse cx="50" cy="36" rx="22" ry="12" fill="#7b5a3c"/>
+        </svg>
+        <span class="r">2</span>
+      </li>
+      <li class="tile">
+        <svg viewBox="0 0 100 100" role="img" aria-label="비슷한 예시 그림: 위 도형이 아래 도형의 옆에 있다">
+          <rect width="100" height="100" fill="#e9efe6"/><rect y="68" width="100" height="32" fill="#cfdcc6"/>
+          <ellipse cx="66" cy="60" rx="15" ry="9" fill="#d98c3f"/><ellipse cx="34" cy="58" rx="22" ry="12" fill="#7b5a3c"/>
+        </svg>
+        <span class="r">3</span>
+      </li>
+      <li class="tile">
+        <svg viewBox="0 0 100 100" role="img" aria-label="비슷한 예시 그림: 위 도형이 흰색이다">
+          <rect width="100" height="100" fill="#e9efe6"/><rect y="68" width="100" height="32" fill="#cfdcc6"/>
+          <ellipse cx="50" cy="62" rx="15" ry="9" fill="#d98c3f"/><ellipse cx="50" cy="36" rx="22" ry="12" fill="#f1ede4" stroke="#bdb7a8"/>
+        </svg>
+        <span class="r">4</span>
+      </li>
+      <li class="tile">
+        <svg viewBox="0 0 100 100" role="img" aria-label="비슷한 예시 그림: 배경이 눈밭이다">
+          <rect width="100" height="100" fill="#e8eef3"/><rect y="68" width="100" height="32" fill="#f4f7f9"/>
+          <ellipse cx="50" cy="62" rx="15" ry="9" fill="#d98c3f"/><ellipse cx="50" cy="36" rx="22" ry="12" fill="#7b5a3c"/>
+        </svg>
+        <span class="r">5</span>
+      </li>
+    </ol>
+    <p class="tiles-note">후보에는 속성 하나만 다른 거의 같은 이미지가 섞여 있습니다. 그림은 이해를 돕는 예시이고 실제 데이터 이미지가 아닙니다.</p>
+  </div>
+</header>
+
+<main>
+<section>
+  <div class="wrap">
+    <h2>TEAM14, 최종 리더보드 10위</h2>
+    <dl class="result">
+      <div><dt>Public</dt><dd>0.4823</dd></div>
+      <div><dt>Private</dt><dd>0.5199</dd></div>
+      <div class="final"><dt>Final</dt><dd>0.5049</dd></div>
+    </dl>
+    <p class="small col">Final은 Public 40%와 Private 60%를 합친 점수입니다. Private은 대회가 끝난 뒤에 공개됐고, Public보다 높게 나왔습니다.</p>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <h2>과제</h2>
+    <div class="col">
+      <p>영어 문장 8,000개마다 후보 이미지 16,000장에서 정답 1장을 찾아 상위 5장을 순서대로 냅니다. 이미지는 모두 AI가 생성했고, 정답이 아닌 약 8,000장은 어느 문장과도 맞지 않는 방해물입니다. 점수는 (Recall@1 + NDCG@5) / 2입니다.</p>
+      <p>제출물은 모델을 담은 ZIP(5GB 이하)이고, 평가 서버의 NVIDIA L4 GPU 1장으로 15분 안에 추론이 끝나야 합니다. 외부 API와 다른 문장의 예측을 이용한 보정은 금지입니다.</p>
+      <p>문장은 물체, 색, 위치 관계에 화풍·시점·조명·장소가 붙는 형식이라 속성 하나만 다른 거의 같은 이미지가 많습니다. 우리가 쓴 검색 모델은 좌우 관계도 구분하지 못했습니다. 좌우를 바꾼 문장 쌍을 가려내는 정확도가 SigLIP2는 0.485, FG-CLIP 2는 0.497로 우연(0.5)과 같았습니다.</p>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <h2>최종 모델은 검색과 재순위 두 단계</h2>
+    <p class="col">빠른 검색 모델이 후보를 줄이고, 느리지만 더 잘 보는 비전-언어 모델이 남은 후보의 순서를 다시 매깁니다.</p>
+    <figure>
+      <svg viewBox="0 0 960 190" role="img" aria-label="영어 문장, FG-CLIP 2 검색, 문장마다 상위 9장, d1-2B 재순위, 상위 5장 제출 순서의 흐름도">
+        <defs><marker id="ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#5a6764"/></marker></defs>
+        <g font-family="Pretendard Variable, Pretendard, sans-serif" font-size="16" fill="#17211f">
+          <rect x="2" y="40" width="150" height="110" rx="6" fill="#fbfcfb" stroke="#d3dad8"/>
+          <text x="77" y="88" text-anchor="middle" font-weight="650">영어 문장</text>
+          <text x="77" y="114" text-anchor="middle" font-size="14" fill="#5a6764">8,000개</text>
+
+          <rect x="212" y="40" width="210" height="110" rx="6" fill="#fbfcfb" stroke="#d3dad8"/>
+          <text x="317" y="76" text-anchor="middle" font-weight="650">FG-CLIP 2 base</text>
+          <text x="317" y="100" text-anchor="middle" font-size="14" fill="#5a6764">이미지 16,000장 검색</text>
+          <text x="317" y="124" text-anchor="middle" font-size="14" fill="#5a6764">문장마다 상위 9장</text>
+
+          <rect x="482" y="40" width="250" height="110" rx="6" fill="#d6e8e5" stroke="#0e6b63"/>
+          <text x="607" y="76" text-anchor="middle" font-weight="650">d1-2B 재순위</text>
+          <text x="607" y="100" text-anchor="middle" font-size="14" fill="#2f4a47">언어 모델 24층 중 16층 사용</text>
+          <text x="607" y="124" text-anchor="middle" font-size="14" fill="#2f4a47">12~15층 DoRA 미세조정</text>
+
+          <rect x="792" y="40" width="150" height="110" rx="6" fill="#fbfcfb" stroke="#f0b429" stroke-width="2"/>
+          <text x="867" y="88" text-anchor="middle" font-weight="650">상위 5장</text>
+          <text x="867" y="114" text-anchor="middle" font-size="14" fill="#5a6764">순서대로 제출</text>
+        </g>
+        <g stroke="#5a6764" stroke-width="1.6" marker-end="url(#ah)" fill="none">
+          <path d="M156 95H206"/><path d="M426 95H476"/><path d="M736 95H786"/>
+        </g>
+        <text x="607" y="176" text-anchor="middle" font-family="Pretendard Variable, Pretendard, sans-serif" font-size="13" fill="#5a6764">14분 50초가 지나면 새 요청을 시작하지 않고, 남은 후보는 검색 순위를 유지</text>
+      </svg>
+      <figcaption>재순위 모델은 “이 이미지가 문장과 맞는가”에 yes로 답할 확률로 후보를 다시 정렬합니다.</figcaption>
+    </figure>
+    <div class="col">
+      <ul>
+        <li><strong>검색.</strong> FG-CLIP 2 base는 로컬 검증에서 SigLIP2 base-384(문장 평균을 더한 0.424)보다 점수가 높았고(0.471), 상위 10장 안에 정답이 들어 있는 비율이 99.7% 이상이었습니다.</li>
+        <li><strong>재순위.</strong> LiquidAI d1-2B를 썼습니다. 15분 안에 끝내려고 요청을 토큰 길이순으로 묶고, 이미지 전처리를 GPU에서 하고, 서버에서 허용되지 않는 Triton 컴파일 대신 <code>conv1d</code>를 썼습니다.</li>
+        <li><strong>시간 보호.</strong> 추론 시작 14분 50초 뒤에는 새 요청을 시작하지 않습니다.</li>
+      </ul>
+    </div>
+
+    <h3>단계마다 오른 로컬 점수</h3>
+    <div class="tablewrap">
+      <table>
+        <thead><tr><th>구성</th><th class="n">Z 점수</th></tr></thead>
+        <tbody>
+          <tr><td>SigLIP2 base-384 검색만</td><td class="n">0.407</td></tr>
+          <tr><td>FG-CLIP 2 base 검색만</td><td class="n">0.471</td></tr>
+          <tr><td>FG-CLIP 2 상위 10장 + MiniCPM-V-4.7-1B 재순위</td><td class="n">0.834</td></tr>
+          <tr><td>FG-CLIP 2 상위 10장 + d1-2B 재순위</td><td class="n">0.911</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="small col">Z는 학습 4,000쌍 전체를 풀로 쓴 로컬 검증입니다. 풀이 4,000장이라 16,000장 풀의 리더보드 점수보다 훨씬 높게 나오므로 단계별 비교용으로만 봅니다.</p>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <h2>리더보드 점수가 오른 과정</h2>
+    <p class="col">점수가 기록된 팀 제출 일곱 개입니다.</p>
+    <figure>
+      <svg viewBox="0 0 960 336" role="img" aria-label="팀 제출 일곱 개의 Public 점수. 0.3762, 0.3182, 0.3036, 0.4071, 0.4127, 0.4343, 0.4823으로 마지막 제출이 가장 높다">
+        <g font-family="Pretendard Variable, Pretendard, sans-serif" fill="#5a6764" font-size="13">
+          <g stroke="#d3dad8" stroke-width="1"><path d="M70 30H940"/><path d="M70 90H940"/><path d="M70 150H940"/><path d="M70 210H940"/><path d="M70 270H940"/></g>
+          <text x="60" y="34" text-anchor="end">0.50</text><text x="60" y="94" text-anchor="end">0.45</text>
+          <text x="60" y="154" text-anchor="end">0.40</text><text x="60" y="214" text-anchor="end">0.35</text>
+          <text x="60" y="274" text-anchor="end">0.30</text>
+        </g>
+        <polyline fill="none" stroke="#0e6b63" stroke-width="2.4" stroke-linejoin="round" points="130,178.6 260,248.2 390,265.7 520,141.5 650,134.8 780,108.8 910,51.2"/>
+        <g font-family="Pretendard Variable, Pretendard, sans-serif">
+          <circle cx="130" cy="178.6" r="5.5" fill="#0e6b63"/>
+          <text x="130" y="162.6" text-anchor="middle" font-size="15" fill="#17211f">0.3762</text>
+          <text x="130" y="302" text-anchor="middle" font-size="14" fill="#17211f">제출 9</text>
+          <text x="130" y="322" text-anchor="middle" font-size="12.5" fill="#5a6764">시간 보호에 걸림</text>
+          <circle cx="260" cy="248.2" r="5.5" fill="#0e6b63"/>
+          <text x="260" y="232.2" text-anchor="middle" font-size="15" fill="#17211f">0.3182</text>
+          <text x="260" y="302" text-anchor="middle" font-size="14" fill="#17211f">제출 13</text>
+          <text x="260" y="322" text-anchor="middle" font-size="12.5" fill="#5a6764">작은 모델</text>
+          <circle cx="390" cy="265.7" r="5.5" fill="#0e6b63"/>
+          <text x="390" y="249.7" text-anchor="middle" font-size="15" fill="#17211f">0.3036</text>
+          <text x="390" y="302" text-anchor="middle" font-size="14" fill="#17211f">제출 14</text>
+          <text x="390" y="322" text-anchor="middle" font-size="12.5" fill="#5a6764">작은 모델</text>
+          <circle cx="520" cy="141.5" r="5.5" fill="#0e6b63"/>
+          <text x="520" y="125.5" text-anchor="middle" font-size="15" fill="#17211f">0.4071</text>
+          <text x="520" y="302" text-anchor="middle" font-size="14" fill="#17211f">제출 16</text>
+          <text x="520" y="322" text-anchor="middle" font-size="12.5" fill="#5a6764">속도 최적화</text>
+          <circle cx="650" cy="134.8" r="5.5" fill="#0e6b63"/>
+          <text x="650" y="118.8" text-anchor="middle" font-size="15" fill="#17211f">0.4127</text>
+          <text x="650" y="302" text-anchor="middle" font-size="14" fill="#17211f">제출 17</text>
+          <text x="650" y="322" text-anchor="middle" font-size="12.5" fill="#5a6764">상위 6장</text>
+          <circle cx="780" cy="108.8" r="5.5" fill="#0e6b63"/>
+          <text x="780" y="92.8" text-anchor="middle" font-size="15" fill="#17211f">0.4343</text>
+          <text x="780" y="302" text-anchor="middle" font-size="14" fill="#17211f">제출 19</text>
+          <text x="780" y="322" text-anchor="middle" font-size="12.5" fill="#5a6764">d1-2B</text>
+          <circle cx="910" cy="51.2" r="8" fill="#f0b429" stroke="#17211f" stroke-width="1.5"/>
+          <text x="910" y="35.2" text-anchor="middle" font-size="15" font-weight="750" fill="#17211f">0.4823</text>
+          <text x="910" y="302" text-anchor="middle" font-size="14" fill="#17211f">제출 21</text>
+          <text x="910" y="322" text-anchor="middle" font-size="12.5" fill="#5a6764">DoRA, 상위 9장</text>
+        </g>
+      </svg>
+      <figcaption>작은 재순위 모델(13, 14)은 로컬 시뮬레이션의 예상(0.4~0.5)에 크게 못 미쳤습니다. 속도 최적화로 모든 문장을 재순위할 수 있게 된 뒤(16)부터 점수가 올랐습니다.</figcaption>
+    </figure>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <h2>내가 한 일</h2>
+    <div class="col">
+      <p>팀은 역할을 나누지 않았습니다. 해커톤과 데이터톤 경험이 많은 두 팀원의 작업을 따라가며 이해하고, 그 위에서 직접 실험을 돌려 봤습니다. 아래는 제 커밋입니다(11월 22일 00:57–04:52). 코드는 Claude와 함께 작성했고 커밋에 공동 작성자로 표기돼 있습니다.</p>
+    </div>
+    <div class="tablewrap">
+      <table>
+        <thead><tr><th>실험</th><th>내용</th><th>상태</th></tr></thead>
+        <tbody>
+          <tr><td>점수 융합</td><td>검색 유사도와 MiniCPM-V 점수를 섞으면 재순위가 더 좋아지는지 확인. 가중치는 프롬프트 절반에서 고르고 나머지 절반에서 측정</td><td><span class="tag no">기각</span> 단순 합과 z-score 합은 점수를 낮췄고, 순위 벌점은 +0.001 이하</td></tr>
+          <tr><td>검색 margin 측정·분석</td><td>1등과 2등의 유사도 차이가 재순위 이득과 관련 있는지, 시간이 모자랄 때 어떤 문장부터 재순위할지 분석</td><td><span class="tag ok">실행</span> Kaggle T4에서 측정, 분석 스크립트 작성</td></tr>
+          <tr><td>margin 순서 재순위 큐</td><td>확신이 낮은 문장부터 재순위해서 시간 보호가 걸려도 손해를 줄이는 방식</td><td><span class="tag na">미반영</span> CPU에서 순서와 전체 재순위 동등성 검증</td></tr>
+          <tr><td>입력 해상도 비교</td><td>MiniCPM-V 입력을 448·392·336으로 바꿀 때 점수와 시간</td><td><span class="tag na">스크립트</span> 비교 스크립트 작성</td></tr>
+          <tr><td>GPU 전처리</td><td>이미지 전처리 두 개를 GPU 배치로 옮기고 transformers 기준 함수와 출력 비교</td><td><span class="tag ok">구현</span> 팀의 다른 구현과 같은 방향</td></tr>
+          <tr><td>상위 2장 대결, 조기 종료</td><td>애매한 문장에서 상위 2장을 함께 보여 순서를 다시 판정. 18층으로 7장을 채점하고 상위 2장만 24층까지</td><td><span class="tag na">미검증</span> 구현만 하고 GPU에서는 돌려 보지 못함</td></tr>
+          <tr><td>Kaggle 환경</td><td>T4 두 장 노트북에서 평가 서버와 같은 패키지 환경을 복원하는 스크립트</td><td><span class="tag ok">작성</span></td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="small col">점수 융합과 margin 분석 스크립트는 <a href="https://github.com/eorkd/haikuthon-portfolio/tree/main/experiments">experiments</a>에 있습니다. 팀 레포의 파일 구조를 전제로 하므로 이 레포에서 그대로 실행되지는 않습니다.</p>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <h2>확인한 것</h2>
+    <div class="col">
+      <ul>
+        <li><strong>로컬 검증과 리더보드는 많이 달랐습니다.</strong> 풀 크기 시뮬레이션은 제출 9를 0.46–0.48로 예상했지만 실제는 0.3762였고, 작은 재순위 모델은 더 크게 빗나갔습니다. 서버에 제출해 보는 것이 가장 빠른 검증이었습니다.</li>
+        <li><strong>평가 서버는 느렸습니다.</strong> 같은 코드를 4코어 로컬에서 돌릴 때보다 약 3.5~4.4배 걸렸습니다. 15분 안에서는 모델 크기보다 속도 최적화와 시간 보호가 점수를 좌우했습니다.</li>
+        <li><strong>환경 제약이 설계를 바꿨습니다.</strong> 서버에서 Triton 커널을 컴파일하는 번들은 실패했고 주최 측이 금지해서 flash-linear-attention을 뺐습니다.</li>
+        <li><strong>안 된 것도 근거와 함께 남겼습니다.</strong> hubness 보정, 문장 단위 평균, 뒤집기·회전 TTA, 최소값 결합, 점수 융합은 모두 이득이 없거나 노이즈 수준이었습니다.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <p>팀: <a href="https://github.com/starpoem17">김화중</a>, <a href="https://github.com/jaeminii">임재민</a>, <a href="https://github.com/eorkd">김한결</a>, <a href="https://github.com/rlojin">원은진</a>. 팀 작업 레포는 비공개입니다.</p>
+    <p><a href="https://github.com/eorkd/haikuthon-portfolio">GitHub 레포</a></p>
+  </div>
+</footer>
+</body>
+</html>
